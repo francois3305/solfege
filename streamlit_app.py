@@ -2,13 +2,13 @@ import streamlit as st
 import streamlit.components.v1 as components
 import random
 import time
+import base64
 
 # --- PARAMÈTRES ---
 NOTES_FR = ["DO", "RE", "MI", "FA", "SOL", "LA", "SI"]
 MAX_QUESTIONS = 10
 
 # Dictionnaires de notes au format ABC Notation -> Nom français
-# La notation ABC permet de définir précisément la hauteur sur la portée
 NOTES_TREBLE = [
     ("G,", "SOL"), ("A,", "LA"), ("B,", "SI"), ("C", "DO"), 
     ("D", "RE"), ("E", "MI"), ("F", "FA"), ("G", "SOL"), 
@@ -24,25 +24,46 @@ NOTES_BASS = [
 
 # --- FONCTIONS ---
 def render_music(clef, note_abc):
-    """Génère la partition via ABCjs intégré dans un composant HTML."""
+    """Génère la partition via ABCjs intégré dans une iframe."""
     clef_abc = "treble" if clef == "Sol" else "bass"
     html_code = f"""
-    <div style="display: flex; justify-content: center; align-items: center; background-color: #ffffff; border-radius: 10px; padding: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px;">
-        <div id="paper"></div>
-    </div>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/abcjs/6.2.2/abcjs-basic-min.js"></script>
-    <script>
-        // Configuration de la partition
-        var abc = "X:1\\nM:none\\nK:C clef={clef_abc}\\nL:1/1\\n{note_abc}|";
-        ABCJS.renderAbc("paper", abc, {{
-            scale: 2.5,
-            staffwidth: 250,
-            paddingtop: 15,
-            paddingbottom: 15
-        }});
-    </script>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body {{ margin: 0; padding: 0; overflow: hidden; background-color: #ffffff; }}
+            .container {{
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                border-radius: 10px;
+                padding: 20px;
+                box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            }}
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div id="paper"></div>
+        </div>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/abcjs/6.2.2/abcjs-basic-min.js"></script>
+        <script>
+            // Configuration de la partition avec des marges augmentées pour les notes graves
+            var abc = "X:1\\nM:none\\nK:C clef={clef_abc}\\nL:1/1\\n{note_abc}|";
+            ABCJS.renderAbc("paper", abc, {{
+                scale: 2.5,
+                staffwidth: 250,
+                paddingtop: 30,
+                paddingbottom: 50  // Augmenté pour éviter de rogner les lignes supplémentaires
+            }});
+        </script>
+    </body>
+    </html>
     """
-    components.html(html_code, height=220)
+    
+    # Encodage en base64 pour utiliser l'iframe et corriger le warning de dépréciation
+    b64_html = base64.b64encode(html_code.encode("utf-8")).decode("utf-8")
+    components.iframe(f"data:text/html;base64,{b64_html}", height=280, scrolling=False)
 
 def init_game():
     """Initialise ou réinitialise la session de jeu."""
