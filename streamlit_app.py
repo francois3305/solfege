@@ -1,5 +1,4 @@
 import streamlit as st
-import streamlit.components.v1 as components
 import random
 import time
 import base64
@@ -24,7 +23,7 @@ NOTES_BASS = [
 
 # --- FONCTIONS ---
 def render_music(clef, note_abc):
-    """Génère la partition via ABCjs intégré dans une iframe."""
+    """Génère la partition via ABCjs intégré dans une iframe native Streamlit."""
     clef_abc = "treble" if clef == "Sol" else "bass"
     html_code = f"""
     <!DOCTYPE html>
@@ -61,9 +60,11 @@ def render_music(clef, note_abc):
     </html>
     """
     
-    # Encodage en base64 pour utiliser l'iframe et corriger le warning de dépréciation
+    # Encodage en base64 pour passer le code à la fonction native st.iframe
     b64_html = base64.b64encode(html_code.encode("utf-8")).decode("utf-8")
-    components.iframe(f"data:text/html;base64,{b64_html}", height=280, scrolling=False)
+    
+    # Correction : suppression de l'argument 'scrolling' qui n'est plus supporté
+    st.iframe(f"data:text/html;base64,{b64_html}", height=280)
 
 def init_game():
     """Initialise ou réinitialise la session de jeu."""
